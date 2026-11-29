@@ -1,0 +1,39 @@
+name: ospf-frr
+
+mgmt:
+  network: clab-mgmt
+  ipv4-subnet: 172.30.30.0/24
+  ipv6-subnet: 3fff:172:30:30::/64
+
+topology:
+  nodes:
+    r1:
+      kind: linux
+      image: frrouting/frr:latest
+      binds:
+        - ./configs/r1:/etc/frr
+
+    r2:
+      kind: linux
+      image: frrouting/frr:latest
+      binds:
+        - ./configs/r2:/etc/frr
+
+    pc1:
+      kind: linux
+      image: alpine:latest
+      exec:
+        - ip addr add 10.0.1.10/24 dev eth1
+        - ip route add 10.0.0.0/8 via 10.0.1.1
+
+    pc2:
+      kind: linux
+      image: alpine:latest
+      exec:
+        - ip addr add 10.0.2.10/24 dev eth1
+        - ip route add 10.0.0.0/8 via 10.0.2.1
+
+  links:
+    - endpoints: ["pc1:eth1", "r1:eth1"]
+    - endpoints: ["r1:eth2", "r2:eth1"]
+    - endpoints: ["r2:eth2", "pc2:eth1"]

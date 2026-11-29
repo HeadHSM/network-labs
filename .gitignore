@@ -1,0 +1,14 @@
+# Containerlab: diretorios de runtime e backups
+/clab-*/
+clab-*/
+.*.bak
+*.clab.yml.bak
+
+# Capturas de pacotes e logs temporarios
+*.pcap
+*.pcapng
+*.log
+
+# Arquivos locais de sistema/editor
+.DS_Store
+.vscode/
