@@ -64,15 +64,15 @@ cli: check-lab ## Abre vtysh, bash ou sh em NODE=<nome>
 		echo "ERRO: informe NODE=<nome> (ex.: make cli NODE=r1)" >&2; \
 		exit 1; \
 	fi
-	@if sudo docker exec "$(PREFIX)-$(NODE)" command -v vtysh >/dev/null 2>&1; then \
+	@if docker exec "$(PREFIX)-$(NODE)" sh -c 'command -v vtysh' >/dev/null 2>&1; then \
 		echo "Abrindo vtysh em $(PREFIX)-$(NODE)"; \
-		sudo docker exec -it "$(PREFIX)-$(NODE)" vtysh; \
-	elif sudo docker exec "$(PREFIX)-$(NODE)" command -v bash >/dev/null 2>&1; then \
+		docker exec -it "$(PREFIX)-$(NODE)" vtysh; \
+	elif docker exec "$(PREFIX)-$(NODE)" sh -c 'command -v bash' >/dev/null 2>&1; then \
 		echo "Abrindo bash em $(PREFIX)-$(NODE)"; \
-		sudo docker exec -it "$(PREFIX)-$(NODE)" bash; \
+		docker exec -it "$(PREFIX)-$(NODE)" bash; \
 	else \
 		echo "Abrindo sh em $(PREFIX)-$(NODE)"; \
-		sudo docker exec -it "$(PREFIX)-$(NODE)" sh; \
+		docker exec -it "$(PREFIX)-$(NODE)" sh; \
 	fi
 
 test: check-lab ## Executa o script de validacao do laboratorio
