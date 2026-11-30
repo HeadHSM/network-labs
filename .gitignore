@@ -1,8 +1,11 @@
-# Containerlab: diretorios de runtime e backups
-/clab-*/
+# Containerlab: diretorios de runtime, backups e anotacoes do TopoViewer
 clab-*/
 .*.bak
 *.clab.yml.bak
+*.annotations.json
+
+# FRRouting: arquivos de backup gerados pelo vtysh/wr
+*.sav
 
 # Capturas de pacotes e logs temporarios
 *.pcap
