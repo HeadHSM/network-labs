@@ -1,6 +1,6 @@
 # Daemons FRR habilitados neste laboratorio.
 zebra=yes
-bgpd=yes
+bgpd=no
 ospfd=yes
 ospf6d=no
 ldpd=no
@@ -13,10 +13,11 @@ eigrpd=no
 babeld=no
 sharpd=no
 pbrd=no
-bfdd=yes
+bfdd=no
 fabricd=no
 vrrpd=no
 pathd=no
 tunneld=no
 staticd=yes
-vtysh=no
+
+vtysh_enable=yes
