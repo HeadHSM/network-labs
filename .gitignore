@@ -15,3 +15,11 @@ clab-*/
 # Arquivos locais de sistema/editor
 .DS_Store
 .vscode/
+
+# Imagens e licencas de fabricantes
+*.qcow2
+*.vmdk
+*.ova
+*.iol
+*.bin
+*.lic
