@@ -1,92 +1,45 @@
-# 01-ospf-frr — OSPFv2 com FRRouting
+# 01 - OSPF com FRR
 
-## Objetivo
-
-Montar um domínio OSPFv2 de área única (Area 0) com dois roteadores FRR (`r1`, `r2`) e dois hosts Alpine (`pc1`, `pc2`), validando a adjacência ponto a ponto, a instalação dinâmica das rotas no kernel e a conectividade fim a fim sem rotas estáticas nos roteadores.
-
-O laboratório aplica boas práticas de portfólio: topologia declarativa, configuração versionada por nó, validação automatizada em três etapas e orquestração centralizada no `Makefile` da raiz.
+Dois roteadores trocam as rotas de suas LANs por OSPFv2, e o pc1 alcança o pc2 sem rotas estáticas nos roteadores.
 
 ## Topologia
 
 ```text
-    [pc1] --(eth1)----(eth1)-- [r1] --(eth2)----(eth1)-- [r2] --(eth2)----(eth1)-- [pc2]
-     Alpine                FRR                    FRR                    Alpine
-     10.0.1.10      10.0.1.1 / 10.0.12.1   10.0.12.2 / 10.0.2.1      10.0.2.10
-                         -- OSPF Area 0 (point-to-point) --
-
-    Rede de gerencia (eth0 de todos os nos): clab-mgmt / 172.30.30.0/24
+pc1 ---------- r1 ---------- r2 ---------- pc2
+  10.0.1.0/24    10.0.12.0/30   10.0.2.0/24
 ```
 
-## Endereçamento IP
+| Nó  | eth1         | eth2         | Router ID |
+| --- | ------------ | ------------ | --------- |
+| pc1 | 10.0.1.10/24 | -            | -         |
+| r1  | 10.0.1.1/24  | 10.0.12.1/30 | 1.1.1.1   |
+| r2  | 10.0.12.2/30 | 10.0.2.1/24  | 2.2.2.2   |
+| pc2 | 10.0.2.10/24 | -            | -         |
 
-| Nó  | Interface   | IP                                           | Gateway / função                                              |
-| --- | ----------- | -------------------------------------------- | ------------------------------------------------------------- |
-| r1  | eth0 (mgmt) | 172.30.30.0/24 (atribuído pelo Containerlab) | gerência via `clab-mgmt`                                      |
-| r1  | eth1        | 10.0.1.1/24                                  | gateway da rede do `pc1` (OSPF Area 0, `passive`)             |
-| r1  | eth2        | 10.0.12.1/30                                 | link ponto a ponto com `r2` (OSPF Area 0, `point-to-point`)   |
-| r2  | eth0 (mgmt) | 172.30.30.0/24 (atribuído pelo Containerlab) | gerência via `clab-mgmt`                                      |
-| r2  | eth1        | 10.0.12.2/30                                 | link ponto a ponto com `r1` (OSPF Area 0, `point-to-point`)   |
-| r2  | eth2        | 10.0.2.1/24                                  | gateway da rede do `pc2` (OSPF Area 0, `passive`)             |
-| pc1 | eth0 (mgmt) | 172.30.30.0/24 (atribuído pelo Containerlab) | gerência via `clab-mgmt`                                      |
-| pc1 | eth1        | 10.0.1.10/24                                 | rota `10.0.0.0/8 via 10.0.1.1` (default da `eth0` preservada) |
-| pc2 | eth0 (mgmt) | 172.30.30.0/24 (atribuído pelo Containerlab) | gerência via `clab-mgmt`                                      |
-| pc2 | eth1        | 10.0.2.10/24                                 | rota `10.0.0.0/8 via 10.0.2.1` (default da `eth0` preservada) |
+Todos os roteadores estão na área 0. A `eth0` de cada nó é a rede de gerência do Containerlab.
 
-## Configuração dos roteadores
+## Como rodar
 
-- `r1`: `router-id 1.1.1.1`, `eth1 10.0.1.1/24` (`ip ospf area 0` + `ip ospf passive`) e `eth2 10.0.12.1/30` (`ip ospf area 0` + `ip ospf network point-to-point`).
-- `r2`: `router-id 2.2.2.2`, `eth1 10.0.12.2/30` (`ip ospf area 0` + `ip ospf network point-to-point`) e `eth2 10.0.2.1/24` (`ip ospf area 0` + `ip ospf passive`).
-- O modo `point-to-point` no link `/30` elimina a eleição desnecessária de DR/BDR e acelera a convergência para `Full/-`; `ip ospf passive` nas LANs evita o envio de Hellos para os hosts.
-- Apenas os daemons necessários (`zebra`, `ospfd` e `staticd`) ficam habilitados em `daemons`, com `vtysh_enable=yes`. O `vtysh.conf` define `service integrated-vtysh-config`, consolidando o estado em `frr.conf`.
-- Cada roteador monta o diretório completo `./configs/<no>:/etc/frr`, evitando o erro _Device or resource busy_ ao executar `wr` no FRR.
-
-## Deploy, acesso e validação
-
-Execute na raiz do repositório (o usuário deve pertencer ao grupo `docker` para os alvos `cli` e `test`):
+Na raiz do repositório:
 
 ```bash
-# 1. Subir o laboratorio
 make up LAB=routing/01-ospf-frr
-
-# 2. Conferir o estado dos nos
-make status LAB=routing/01-ospf-frr
-
-# 3. Acessar o FRR de r1 (deteccao automatica: vtysh)
-make cli LAB=routing/01-ospf-frr NODE=r1
-
-# 4. Dentro do vtysh, verificar vizinhos, interfaces e rotas
-show ip ospf neighbor
-show ip ospf interface brief
-show ip route
-
-# 5. Persistir alteracoes, se houver
-wr
-exit
-
-# 6. Apos 'wr', normalizar a propriedade dos arquivos no host
-make fix-perms LAB=routing/01-ospf-frr
-
-# 7. Validacao automatizada (OSPF Full/-, rotas na FIB e ping pc1 -> pc2)
 make test LAB=routing/01-ospf-frr
-
-# 8. Acessar um host e validar manualmente
-make cli LAB=routing/01-ospf-frr NODE=pc1
-ping -c 4 10.0.2.10
-
-# 9. Encerrar e limpar
 make down LAB=routing/01-ospf-frr
 ```
 
-## Validação automatizada
+## O que observar
 
-`test.sh` recebe o prefixo `clab-ospf-frr`, calculado pelo `Makefile` a partir do campo `name` da topologia, e executa três verificações sequenciais:
+Abra o r1 com `make cli LAB=routing/01-ospf-frr NODE=r1`:
 
-1. **Plano de controle (OSPF):** consulta `show ip ospf neighbor` em `r1` a cada 2 segundos (até 50 segundos / 25 tentativas) até o vizinho `2.2.2.2` atingir o estado `Full/*` (`Full/-` no link ponto a ponto).
-2. **Plano de dados (FIB):** aguarda a instalação efetiva das rotas OSPF na tabela do kernel de ambos os roteadores (`10.0.2.0/24 via 10.0.12.2` em `r1` e `10.0.1.0/24 via 10.0.12.1` em `r2`), eliminando condições de corrida entre o `ospfd` e o `zebra`.
-3. **Conectividade fim a fim:** executa `ping -c 4 -W 2 10.0.2.10` a partir de `pc1`, falhando com código diferente de zero em caso de perda total.
+- `show ip ospf neighbor`: o r2 deve estar em `Full/-`.
+- `show ip route ospf`: a rede `10.0.2.0/24` chega via `10.0.12.2`.
 
-Execução direta a partir da raiz do repositório (equivalente ao `make test`):
+No pc1, `ping 10.0.2.10` deve responder.
 
-```bash
-./labs/routing/01-ospf-frr/test.sh clab-ospf-frr
-```
+## Conceitos
+
+- **Ponto a ponto:** com só dois roteadores no link, não há eleição de DR/BDR, e a convergência é mais rápida.
+- **Interface passiva:** a LAN é anunciada, mas não envia Hello, pois não há roteador nela.
+- **Bind do diretório inteiro:** `configs/<nó>` é montado em `/etc/frr` porque montar só o `frr.conf` causa _Device or resource busy_ ao salvar com `wr`.
+- **Rota `10.0.0.0/8` nos PCs:** usada no lugar da default para preservar o acesso pela rede de gerência (`eth0`).

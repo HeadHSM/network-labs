@@ -10,7 +10,7 @@ Laboratórios de redes com [Containerlab](https://containerlab.dev) e FRRouting,
 
 ## Requisitos
 
-- Linux com Docker e GNU Make
+- Linux com Docker (usuário no grupo `docker`) e GNU Make
 - [Containerlab](https://containerlab.dev/install/)
 - Rede `172.30.30.0/24` livre no Docker
 
